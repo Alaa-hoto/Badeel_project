@@ -1,0 +1,26 @@
+$kind: http-request
+description: "أهم اختبار أمان. لازم يرجع 400، ويتطلب forbidNonWhitelisted: true بالـ ValidationPipe بـ main.ts. إذا رجع 201 فالخيار ناقص."
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Hacker",
+      "email": "{{testEmailRole}}",
+      "password": "{{testPassword}}",
+      "role": "ADMIN"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      function sidOf(t){var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(p.length%4){p+='=';}var s;if(typeof atob==='function'){s=atob(p);}else{var C=(typeof CryptoJS!=='undefined')?CryptoJS:require('crypto-js');s=C.enc.Base64.parse(p).toString(C.enc.Utf8);}return JSON.parse(s).sid;}
+      var json = {}; try { json = pm.response.json(); } catch (e) {}
+      pm.test("Status is 400", function () { pm.response.to.have.status(400); });
+      pm.test("Message mentions role", function () { pm.expect(JSON.stringify(json)).to.include("role"); });
+    language: text/javascript
+order: 7000

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/refresh"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "{{refreshToken}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      function sidOf(t){var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(p.length%4){p+='=';}var s;if(typeof atob==='function'){s=atob(p);}else{var C=(typeof CryptoJS!=='undefined')?CryptoJS:require('crypto-js');s=C.enc.Base64.parse(p).toString(C.enc.Utf8);}return JSON.parse(s).sid;}
+      var json = {}; try { json = pm.response.json(); } catch (e) {}
+      pm.test("Status is 401", function () { pm.response.to.have.status(401); });
+    language: text/javascript
+order: 3000

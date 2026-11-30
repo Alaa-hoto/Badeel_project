@@ -1,0 +1,230 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+enum Role{
+  ADMIN
+  CUSTOMER
+  OPERATOR
+  DESIGNER
+}
+
+enum OrderStatus {
+  DRAFT
+  QUOTED
+  PAID
+  IN_REVIEW
+  NEEDS_INFO
+  APPROVED
+  PRINTING
+  READY_TO_SHIP
+  SHIPPED
+  DELIVERED
+  COMPLETED
+  REJECTED
+  WARRANTY
+}
+enum PaymentStatus {
+  PENDING
+  PAID
+  REFUNDED
+}
+
+enum PrintJobStatus {
+  PRINTING
+  DONE
+  FAILED
+}
+
+enum WarrantyStatus {
+  OPEN
+  RESOLVED
+  REFUNDED
+}
+enum PaymentMethod{
+  COD
+  CARD
+}
+enum PaymentTiming{
+  ON_DELIVERY
+  ON_ORDER
+}
+enum OrderType {
+  CUSTOM 
+  LIBRARY
+}
+
+model User {
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  passwordHash  String         @map("password_hash")
+  role          Role           @default(CUSTOMER) 
+  createdAt     DateTime       @default(now()) @map("created_at")
+
+  sessions      Session[]
+  orders        Order[]
+  designFiles   DesignFile[]
+  notifications Notification[]
+
+@@map("users")
+}
+
+model Session {
+  id          Int      @id   @default(autoincrement())
+  userId      Int      @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  refreshHash String   @unique @map("refresh_hash") @db.VarChar(64)
+  userAgent   String?  @map("user_agent")
+  ip          String?
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Material {
+  id            Int           @id @default(autoincrement())
+  name          String
+  description   String?
+  type          String
+  color         String
+  pricePerGram  Decimal       @map("price_per_gram") @db.Decimal(8, 4)
+  heatResistant Boolean       @default(false) @map("heat_resistant")
+  stock         Int           @default(0)
+
+  orders        Order[]
+  libraryParts  LibraryPart[]
+
+  @@map("materials")
+}
+
+model LibraryPart {
+  id                    Int       @id @default(autoincrement())
+  model                 String
+  brand                 String
+  partName              String    @map("part_name")
+
+  recommendedMaterialId Int?      @map("recommended_material_id")
+  recommendedMaterial   Material? @relation(fields: [recommendedMaterialId], references: [id])
+  stlUrl                String    @map("stl_url")
+  previewImage          String?   @map("preview_image")
+  basePrice             Decimal   @map("base_price") @db.Decimal(8, 2)
+  isAvailable           Boolean   @default(true) @map("is_available")
+  orders                Order[]
+
+  @@unique([brand, model, partName])
+  @@map("library_parts")
+}
+
+model Order {
+  id              Int          @id @default(autoincrement())
+  userId          Int          @map("user_id")
+  user            User         @relation(fields: [userId], references: [id])
+  materialId      Int?         @map("material_id")
+  material        Material?    @relation(fields: [materialId], references: [id])
+  libraryPartId   Int?         @map("library_part_id")
+  libraryPart     LibraryPart? @relation(fields: [libraryPartId], references: [id])
+  orderType       OrderType       @map("order_type") 
+  device          String
+  brand           String
+  model           String
+  partName        String       @map("part_name")
+  images          Json         @default("[]") // [{ "url": "...", "angle": "top" }]
+  lengthMm        Float?       @map("length_mm")
+  widthMm         Float?       @map("width_mm")
+  heightMm        Float?       @map("height_mm")
+  aiConfidence    Float?       @map("ai_confidence")
+  quantity        Int          @default(1)
+  notes           String?
+  totalPrice      Decimal?     @map("total_price") @db.Decimal(8, 2)
+  etaDays         Int?         @map("eta_days")
+  quoteExpiresAt  DateTime?    @map("quote_expires_at")
+  orderStatus     OrderStatus  @default(DRAFT)    @map("order_status")
+  deliveryAddress String?      @map("delivery_address")
+  rating          Int?
+  fits            Boolean?
+  reviewComment   String?      @map("review_comment")
+  warrantyStatus  WarrantyStatus?      @map("warranty_status") 
+  createdAt       DateTime     @default(now()) @map("created_at")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  designFiles   DesignFile[]
+  payment       Payment?
+  printJobs     PrintJob[]
+  notifications Notification[]
+
+  @@index([userId, orderStatus])
+  @@index([orderStatus, createdAt])
+  @@map("orders")
+}
+
+model DesignFile {
+  id         Int      @id @default(autoincrement())
+  orderId    Int      @map("order_id")
+  order      Order    @relation(fields: [orderId], references: [id])
+  designerId Int      @map("designer_id")
+  designer   User     @relation(fields: [designerId], references: [id])
+  fileUrl    String   @map("file_url")
+  version    Int      @default(1)
+  isApproved Boolean  @default(false) @map("is_approved")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("design_files")
+}
+
+model Payment {
+  id            Int       @id @default(autoincrement())
+  orderId       Int       @unique @map("order_id")
+  order         Order     @relation(fields: [orderId], references: [id])
+  amount        Decimal   @db.Decimal(8, 2)
+  paymentMethod PaymentMethod    @map("payment_method") 
+  paymentTiming PaymentTiming    @map("payment_timing") 
+  paymentStatus PaymentStatus    @default(PENDING)    @map("payment_status")
+  paidAt        DateTime? @map("paid_at")
+
+  @@map("payments")
+}
+
+model PrintJob {
+  id            Int       @id @default(autoincrement())
+  orderId       Int       @map("order_id")
+  order         Order     @relation(fields: [orderId], references: [id])
+  printerName   String?   @map("printer_name")
+  startedAt     DateTime? @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
+  printStatus   PrintJobStatus @default(PRINTING) @map("print_status")
+  failureReason String?   @map("failure_reason")
+  measuredDims  String?   @map("measured_dims")
+  qcPassed      Boolean?  @map("qc_passed")
+  qcNotes       String?   @map("qc_notes")
+
+  @@map("print_jobs")
+}
+
+model Notification {
+  id      Int      @id @default(autoincrement())
+  userId  Int      @map("user_id")
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orderId Int      @map("order_id")
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  channel String   @default("in_app")
+  message String
+  isRead  Boolean  @default(false) @map("is_read")
+  sentAt  DateTime @default(now()) @map("sent_at")
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}

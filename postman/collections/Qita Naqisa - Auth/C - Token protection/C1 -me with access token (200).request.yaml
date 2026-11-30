@@ -1,0 +1,19 @@
+$kind: http-request
+name: C1 /me with access token (200)
+url: "{{baseUrl}}/auth/me"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      function sidOf(t){var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(p.length%4){p+='=';}var s;if(typeof atob==='function'){s=atob(p);}else{var C=(typeof CryptoJS!=='undefined')?CryptoJS:require('crypto-js');s=C.enc.Base64.parse(p).toString(C.enc.Utf8);}return JSON.parse(s).sid;}
+      var json = {}; try { json = pm.response.json(); } catch (e) {}
+      pm.test("Status is 200", function () { pm.response.to.have.status(200); });
+      pm.test("No passwordHash in response", function () { pm.expect(json).to.not.have.property("passwordHash"); });
+      pm.test("Email matches", function () { pm.expect(json.email).to.eql(pm.collectionVariables.get('testEmail')); });
+      pm.test("Role is CUSTOMER", function () { pm.expect(json.role).to.eql("CUSTOMER"); });
+    language: text/javascript
+order: 1000

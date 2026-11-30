@@ -1,0 +1,37 @@
+$kind: http-request
+description: يسجّل بإيميل بحروف كبيرة ويتأكد إنو انحفظ بحروف صغيرة، وإنو الدور CUSTOMER وبدون passwordHash. يولّد إيميل جديد بكل تشغيل.
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "QA User",
+      "email": "{{testEmailRaw}}",
+      "password": "{{testPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const ts = Date.now();
+      pm.collectionVariables.set('testEmail', 'qa_' + ts + '@test.com');
+      pm.collectionVariables.set('testEmailRaw', 'QA_' + ts + '@Test.com');
+      pm.collectionVariables.set('testEmailUpper', ('qa_' + ts + '@test.com').toUpperCase());
+      pm.collectionVariables.set('testEmail2', 'qa2_' + ts + '@test.com');
+      pm.collectionVariables.set('testEmailRole', 'qa_role_' + ts + '@test.com');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      function sidOf(t){var p=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');while(p.length%4){p+='=';}var s;if(typeof atob==='function'){s=atob(p);}else{var C=(typeof CryptoJS!=='undefined')?CryptoJS:require('crypto-js');s=C.enc.Base64.parse(p).toString(C.enc.Utf8);}return JSON.parse(s).sid;}
+      var json = {}; try { json = pm.response.json(); } catch (e) {}
+      pm.test("Status is 201", function () { pm.response.to.have.status(201); });
+      pm.test("No passwordHash in response", function () { pm.expect(json).to.not.have.property("passwordHash"); });
+      pm.test("Email is stored in lowercase", function () { pm.expect(json.email).to.eql(pm.collectionVariables.get('testEmail')); });
+      pm.test("Role is CUSTOMER", function () { pm.expect(json.role).to.eql("CUSTOMER"); });
+      pm.test("Has numeric id", function () { pm.expect(json.id).to.be.a("number"); });
+    language: text/javascript
+order: 1000
