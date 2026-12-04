@@ -1,3 +1,0 @@
-$kind: collection
-description: غيّر متغيرات adminEmail و designerEmail و operatorEmail وكلمات سرها بتبويب Variables حسب ملف .env عندك.
-order: 9000

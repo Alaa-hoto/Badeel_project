@@ -8,6 +8,7 @@ import { LoginDto } from './dto/login.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
 import { CurrentUser } from '../common/decorater/current.decorater.js';
 import { JwtAuthGuard } from './jwt.auth.guard.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -22,6 +23,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   login(
     @Body() dto: LoginDto,
     @Ip() ip: string,

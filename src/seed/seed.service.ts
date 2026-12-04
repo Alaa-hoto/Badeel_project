@@ -19,6 +19,7 @@ export class SeedService implements OnModuleInit {
   async onModuleInit() {
     
     await this.seedStaff();
+    await this.seedMaterials();
   }
 
   private readStaff(prefix: 'ADMIN' | 'DESIGNER' | 'OPERATOR', name: string, role: Role) {
@@ -58,5 +59,18 @@ export class SeedService implements OnModuleInit {
   }
 
   console.log(`[Seed] staff done: ${created} created, ${skipped} already existed`);
+}
+
+async seedMaterials() {
+  if ((await this.prisma.material.count()) > 0) return;
+
+  await this.prisma.material.createMany({
+    data: [
+      { name: 'PETG', description: ' Powerful for general use ', type: 'rigid',    color: 'Gray', pricePerGram: '0.0250', heatResistant: false, stock: 2000 },
+      { name: 'TPU',  description: ' Flexible ',                 type: 'flexible', color: 'Black',  pricePerGram: '0.0400', heatResistant: false, stock: 800 },
+      { name: 'ABS',  description: ' Heat resistance ',          type: 'heat',     color: 'White',  pricePerGram: '0.0300', heatResistant: true,  stock: 1500 },
+    ],
+  });
+  console.log('[Seed] materials created');
 }
 }

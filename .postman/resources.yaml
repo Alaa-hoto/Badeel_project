@@ -2,9 +2,12 @@
 workspace:
   id: 6f6e3ae2-1246-416e-8354-808739ecdf8a
 
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
 cloudResources:
   collections:
     ../postman/collections/Qita Naqisa - Auth: f8e67188-a448-4930-8587-58c1f217e708
+    ../postman/collections/Qita Naqisa - Full Flow: 32d77ddd-afac-42f4-8aeb-f498e2596aa5
 
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
