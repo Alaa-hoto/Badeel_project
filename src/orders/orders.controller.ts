@@ -2,8 +2,6 @@ import { BadRequestException, Body, Controller, Get,Patch, Param, ParseIntPipe, 
 import { Role } from '../generated/prisma/enums.js';
 import { JwtAuthGuard } from '../auth/jwt.auth.guard.js';
 import { RolesGuard } from '../common/guard/rules.guard.js';
-import { IsEnum } from 'class-validator';
-import { OrderStatus} from '../generated/prisma/enums.js';
 import { Roles } from '../common/decorater/roles.decorater.js';
 import { CurrentUser } from '../common/decorater/current.decorater.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
@@ -25,10 +23,6 @@ const imagesInterceptor = FilesInterceptor('images', MAX_IMAGES, {
       : cb(new BadRequestException('Only JPEG, PNG or WEBP images are allowed'), false),
 });
 
-class SetStatusDto {
-  @IsEnum(OrderStatus)
-  status: OrderStatus;
-}
 
 @Controller('orders')
 @UseGuards(JwtAuthGuard, RolesGuard) 
@@ -92,11 +86,6 @@ review(
     return this.ordersService.findOne(userId, id);
   }
   
-  @Patch(':id/status')
-  @Roles(Role.ADMIN)
-  setStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: SetStatusDto) {
-    return this.ordersService.changeStatus(id, dto.status);
-  }
    
   //MEASURE
   @Patch(':id/measurements')
